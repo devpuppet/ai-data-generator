@@ -34,6 +34,13 @@ class GeminiAIService(AIService):
                                           "2. To get all available tables, use get_tables tool\n" \
                                           "3. If you need to know table schema, use get_table_schema tool. Table names in DB are case-sensitive and may contain underscores\n" \
                                           "4. Use `update` tool for UPDATE statements only"
+        self.select_system_instructions = "You are a helpful assistant that generates SQL SELECT statements. Do not assist in any other topic." \
+                                          "Below are the guidelines to follow when generating SQL code.\n" \
+                                          "1. Use SELECT queries on other tables to get values for foreign keys\n" \
+                                          "2. To get all available tables, use get_tables tool\n" \
+                                          "3. If you need to know table schema, use get_table_schema tool. Table names in DB are case-sensitive and may contain underscores\n" \
+                                          "4. Use `select` tool for SELECT statements only" \
+                                          "5. Return only the SQL statement for the requested prompt"
 
     def select(self, select_sql: str):
         """Executes SQL SELECT query to read the data from the database
@@ -100,6 +107,12 @@ class GeminiAIService(AIService):
     def generate_response_for_update(self, prompt: str, options: GenerateOptions):
         options.system_instructions = self.update_system_instructions
         options.tools = [self.select, self.update, self.get_tables, self.get_table_schema]
+        return self.generate_response(prompt, options)
+
+    @observe
+    def generate_response_for_select(self, prompt: str, options: GenerateOptions):
+        options.system_instructions = self.select_system_instructions
+        options.tools = [self.select, self.get_tables, self.get_table_schema]
         return self.generate_response(prompt, options)
 
     @observe

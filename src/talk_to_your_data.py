@@ -28,8 +28,7 @@ with chat_container:
             st.markdown(prompt)
 
         with st.chat_message("assistant"):
-            select_query = ai_service.generate_response(
-                f"Return only the SQL statement for the following request: {prompt}", GenerateOptions())
+            select_query = ai_service.generate_response_for_select(prompt, GenerateOptions())
 
             if not select_query.text:
                 st.warning(f"An error occurred:\n {select_query.error}")
