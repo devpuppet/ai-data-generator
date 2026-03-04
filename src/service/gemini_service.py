@@ -40,7 +40,9 @@ class GeminiAIService(AIService):
                                           "2. To get all available tables, use get_tables tool\n" \
                                           "3. If you need to know table schema, use get_table_schema tool. Table names in DB are case-sensitive and may contain underscores\n" \
                                           "4. Use `select` tool for SELECT statements only" \
-                                          "5. Return only the SQL statement for the requested prompt"
+                                          "5. Return the response in the following format:" \
+                                          "{SQL statement for the requested prompt} --- {JSON object describing the data visualisation chart to create, JSON should contain the following fields x_axis, y_axis, chart_type}" \
+                                          "6. Always use explicit column aliases for aggregates, example: COUNT(*) AS count"
 
     def select(self, select_sql: str):
         """Executes SQL SELECT query to read the data from the database

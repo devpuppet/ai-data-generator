@@ -4,6 +4,9 @@ from service.generate_options import GenerateOptions
 from src.container import container
 
 import pandas as pd
+import json
+import seaborn as sns
+import matplotlib.pyplot as plt
 
 ai_service = container.ai_service()
 database_service = container.database_service()
@@ -28,13 +31,43 @@ with chat_container:
             st.markdown(prompt)
 
         with st.chat_message("assistant"):
-            select_query = ai_service.generate_response_for_select(prompt, GenerateOptions())
+            model_response = ai_service.generate_response_for_select(prompt, GenerateOptions())
 
-            if not select_query.text:
-                st.warning(f"An error occurred:\n {select_query.error}")
+            if not model_response.text:
+                st.warning(f"An error occurred:\n {model_response.error}")
             else:
-                st.code(select_query.text, language="sql")
-                rows = database_service.select(select_query.text)
-                st.table(pd.DataFrame(rows))
+                responses = model_response.text.split("---")
+                sql_query = responses[0]
+                chart_spec = responses[1]
 
-        st.session_state.messages.append({"role": "assistant", "sql": select_query.text, "rows": rows})
+                chart_spec_json = None
+                try:
+                    chart_spec_json = json.loads(chart_spec.strip())
+                except json.JSONDecodeError as e:
+                    st.warning(f"Invalid chart JSON: {e}")
+
+                st.code(model_response.text, language="sql")
+                rows = database_service.select(model_response.text)
+                df = pd.DataFrame(rows)
+                st.table(df)
+
+                if chart_spec_json:
+                    fig, ax = plt.subplots()
+
+                    chart_type = chart_spec_json["chart_type"]
+                    x = chart_spec_json["x_axis"]
+                    y = chart_spec_json["y_axis"]
+
+                    if chart_type == "bar":
+                        sns.barplot(data=df, x=x, y=y, ax=ax)
+
+                    elif chart_type == "line":
+                        sns.lineplot(data=df, x=x, y=y, ax=ax)
+
+                    ax.set_title(chart_spec_json.get("title", ""))
+                    ax.tick_params(axis="x", labelrotation=45, labelsize=8)
+                    fig.tight_layout()
+
+                    st.pyplot(fig)
+
+        st.session_state.messages.append({"role": "assistant", "sql": model_response.text, "rows": rows})
